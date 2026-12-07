@@ -50,3 +50,14 @@ variable "ssh_public_key" {
     error_message = "ssh_public_key must be an OpenSSH public key line, e.g. the contents of ~/.ssh/id_ed25519.pub."
   }
 }
+
+variable "alarm_email" {
+  description = "Email address for CloudWatch alarm notifications. Leave empty to skip the email subscription; the alarms still fire and show in the console."
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = var.alarm_email == "" || can(regex("^[^@[:space:]]+@[^@[:space:]]+\\.[^@[:space:]]+$", var.alarm_email))
+    error_message = "alarm_email must be a valid email address or empty."
+  }
+}

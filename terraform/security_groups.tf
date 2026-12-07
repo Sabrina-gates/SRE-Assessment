@@ -48,11 +48,18 @@ module "bastion_sg" {
     }
   }
 
-  # Unrestricted egress: SSH to the web servers plus OS updates.
+  # Only SSH on to the web servers, plus HTTPS for OS updates.
   egress_rules = {
-    all = {
-      description = "All outbound traffic"
-      ip_protocol = "-1"
+    ssh_to_web = {
+      description                  = "SSH to the web servers"
+      from_port                    = 22
+      to_port                      = 22
+      referenced_security_group_id = module.web_sg.id
+    }
+    https_out = {
+      description = "HTTPS out for package updates"
+      from_port   = 443
+      to_port     = 443
       cidr_ipv4   = "0.0.0.0/0"
     }
   }
@@ -82,12 +89,13 @@ module "web_sg" {
     }
   }
 
-  # Unrestricted egress. In practice it only reaches the internet through the NAT
-  # gateway, which is needed for the Apache install at boot.
+  # Only HTTPS out (through the NAT gateway) for the Apache install and updates.
+  # Replies to the ALB and the bastion don't need rules: security groups are stateful.
   egress_rules = {
-    all = {
-      description = "All outbound traffic"
-      ip_protocol = "-1"
+    https_out = {
+      description = "HTTPS out for package installs and updates"
+      from_port   = 443
+      to_port     = 443
       cidr_ipv4   = "0.0.0.0/0"
     }
   }
