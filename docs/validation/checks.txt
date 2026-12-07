@@ -1,0 +1,25 @@
+Static checks, run from the terraform/ directory.
+No AWS account was used: this project was written and validated without deploying.
+
+$ terraform version
+Terraform v1.17.3
+(platform omitted)
+
+$ terraform fmt -check -recursive
+(no output: all files formatted)
+
+$ terraform validate
+Success! The configuration is valid.
+
+$ tflint
+(exit code 0: no issues)
+
+$ terraform test
+tests/requirements.tftest.hcl... in progress
+  run "network"... pass
+  run "compute"... pass
+  run "ssh_from_anywhere_is_rejected"... pass
+tests/requirements.tftest.hcl... tearing down
+tests/requirements.tftest.hcl... pass
+
+Success! 3 passed, 0 failed.
