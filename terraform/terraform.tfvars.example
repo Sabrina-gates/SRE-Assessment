@@ -1,0 +1,4 @@
+# Copy to terraform.tfvars and adjust. terraform.tfvars is git-ignored.
+aws_region   = "us-east-1"
+project_name = "sre-challenge"
+environment  = "poc"
