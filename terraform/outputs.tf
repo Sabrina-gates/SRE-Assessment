@@ -47,3 +47,13 @@ output "web_asg_name" {
   description = "Name of the web server Auto Scaling group."
   value       = module.web_asg.autoscaling_group_name
 }
+
+output "alerts_topic_arn" {
+  description = "SNS topic that receives CloudWatch alarm notifications."
+  value       = aws_sns_topic.alerts.arn
+}
+
+output "alb_logs_bucket" {
+  description = "S3 bucket holding the ALB access logs."
+  value       = module.alb_logs_bucket.s3_bucket_id
+}

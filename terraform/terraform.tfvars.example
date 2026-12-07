@@ -9,3 +9,6 @@ admin_cidr = "203.0.113.10/32"
 
 # Contents of your SSH public key, e.g. `cat ~/.ssh/id_ed25519.pub`.
 ssh_public_key = "ssh-ed25519 AAAA...replace-me... you@example.com"
+
+# Optional: where CloudWatch alarm emails go. AWS sends a confirmation link first.
+alarm_email = "oncall@example.com"

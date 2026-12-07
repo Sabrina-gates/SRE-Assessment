@@ -16,6 +16,11 @@ module "alb" {
   # Off so the PoC can be torn down with terraform destroy. Turn on for anything long-lived.
   enable_deletion_protection = false
 
+  access_logs = {
+    bucket = module.alb_logs_bucket.s3_bucket_id
+    prefix = "alb"
+  }
+
   listeners = {
     http = {
       port     = 80
@@ -42,4 +47,8 @@ module "alb" {
       }
     }
   }
+
+  # AWS checks the bucket policy when access logging is switched on, so the policy
+  # must exist first.
+  depends_on = [module.alb_logs_bucket]
 }
