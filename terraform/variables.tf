@@ -15,8 +15,8 @@ variable "project_name" {
   default     = "sre-challenge"
 
   validation {
-    condition     = can(regex("^[a-z][a-z0-9-]{1,19}$", var.project_name))
-    error_message = "project_name must be 2-20 characters: lowercase letters, digits and hyphens, starting with a letter."
+    condition     = can(regex("^[a-z][a-z0-9-]{1,15}$", var.project_name))
+    error_message = "project_name must be 2-16 characters: lowercase letters, digits and hyphens, starting with a letter. The limit keeps ALB and target group names under AWS's 32-character cap."
   }
 }
 
@@ -26,24 +26,27 @@ variable "environment" {
   default     = "poc"
 
   validation {
-    condition     = can(regex("^[a-z][a-z0-9]{1,9}$", var.environment))
-    error_message = "environment must be 2-10 lowercase letters or digits, starting with a letter."
+    condition     = can(regex("^[a-z][a-z0-9]{1,7}$", var.environment))
+    error_message = "environment must be 2-8 lowercase letters or digits, starting with a letter."
   }
 }
 
-variable "vpc_cidr" {
-  description = "VPC address space. The subnet layout carves /24s out of it, so it must be a /16."
+variable "admin_cidr" {
+  description = "The single IP (/32) or network range allowed to SSH to the management host."
   type        = string
-  default     = "10.1.0.0/16"
 
   validation {
-    condition     = can(cidrnetmask(var.vpc_cidr)) && endswith(var.vpc_cidr, "/16")
-    error_message = "vpc_cidr must be a valid IPv4 /16, e.g. 10.1.0.0/16."
+    condition     = can(cidrhost(var.admin_cidr, 0)) && !endswith(var.admin_cidr, "/0")
+    error_message = "admin_cidr must be a valid IPv4 CIDR such as 203.0.113.10/32, and must not open SSH to the whole internet."
   }
 }
 
-variable "instance_type" {
-  description = "EC2 instance type for the management host and the application ASG. Also used to pick AZs that offer it."
+variable "ssh_public_key" {
+  description = "SSH public key installed on the management host and the web servers. Only the public half ever reaches AWS or Terraform state."
   type        = string
-  default     = "t2.micro"
+
+  validation {
+    condition     = can(regex("^(ssh-ed25519|ssh-rsa|ecdsa-sha2-nistp(256|384|521)) ", var.ssh_public_key))
+    error_message = "ssh_public_key must be an OpenSSH public key line, e.g. the contents of ~/.ssh/id_ed25519.pub."
+  }
 }

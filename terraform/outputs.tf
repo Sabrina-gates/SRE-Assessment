@@ -27,3 +27,23 @@ output "nat_gateway_public_ip" {
   description = "Public IP the application tier uses for outbound traffic."
   value       = one(module.vpc.nat_public_ips)
 }
+
+output "web_url" {
+  description = "URL of the web site behind the ALB."
+  value       = "http://${module.alb.dns_name}"
+}
+
+output "bastion_public_ip" {
+  description = "Public IP of the management host."
+  value       = module.bastion.public_ip
+}
+
+output "ssh_to_bastion" {
+  description = "SSH to the management host with agent forwarding, so it can SSH on to the web servers."
+  value       = "ssh -A ec2-user@${module.bastion.public_ip}"
+}
+
+output "web_asg_name" {
+  description = "Name of the web server Auto Scaling group."
+  value       = module.web_asg.autoscaling_group_name
+}

@@ -14,7 +14,7 @@ data "aws_ec2_instance_type_offerings" "selected" {
 
   filter {
     name   = "instance-type"
-    values = [var.instance_type]
+    values = [local.instance_type]
   }
 
   filter {
@@ -25,7 +25,7 @@ data "aws_ec2_instance_type_offerings" "selected" {
   lifecycle {
     postcondition {
       condition     = length(self.locations) >= 2
-      error_message = "Fewer than two availability zones in ${var.aws_region} offer ${var.instance_type}; choose another region or instance type."
+      error_message = "Fewer than two availability zones in ${var.aws_region} offer ${local.instance_type}; choose another region."
     }
   }
 }
@@ -35,7 +35,7 @@ module "vpc" {
   version = "6.9.0"
 
   name = local.name
-  cidr = var.vpc_cidr
+  cidr = local.vpc_cidr
   azs  = local.azs
 
   # Management tier: the only subnets with a route to the internet gateway.
