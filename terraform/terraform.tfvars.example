@@ -1,4 +1,11 @@
-# Copy to terraform.tfvars and adjust. terraform.tfvars is git-ignored.
+# Copy to terraform.tfvars and fill in. terraform.tfvars is git-ignored.
 aws_region   = "us-east-1"
 project_name = "sre-challenge"
 environment  = "poc"
+
+# Your public IP as a /32 (e.g. from https://checkip.amazonaws.com). The value below
+# is a documentation-only address and will not work.
+admin_cidr = "203.0.113.10/32"
+
+# Contents of your SSH public key, e.g. `cat ~/.ssh/id_ed25519.pub`.
+ssh_public_key = "ssh-ed25519 AAAA...replace-me... you@example.com"
