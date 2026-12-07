@@ -1,0 +1,29 @@
+# Terraform working files and state
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+
+# Variable files hold environment-specific values (e.g. the admin IP); only the example is committed
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+
+# SSH keys never belong in the repo
+*.pem
+*.key
+id_rsa*
+id_ed25519*
+
+# Challenge brief (third-party document, not ours to publish)
+/CS SRE AWS Tech Challenge*.pdf
+
+.DS_Store
