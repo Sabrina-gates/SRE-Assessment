@@ -36,7 +36,7 @@ variable "admin_cidr" {
   type        = string
 
   validation {
-    condition     = can(cidrhost(var.admin_cidr, 0)) && !endswith(var.admin_cidr, "/0")
+    condition     = can(cidrnetmask(var.admin_cidr)) && !endswith(var.admin_cidr, "/0")
     error_message = "admin_cidr must be a valid IPv4 CIDR such as 203.0.113.10/32, and must not open SSH to the whole internet."
   }
 }

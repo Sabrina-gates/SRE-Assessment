@@ -31,7 +31,7 @@ Terraform for a small proof-of-concept AWS environment: an Apache web tier in an
 | ASG security group: SSH from the management EC2, web traffic from the ALB, nothing external | `module.web_sg`: port 22 from the bastion's security group, port 80 from the ALB's security group, no other inbound rules |
 | Script the Apache install | [`templates/web_user_data.sh.tftpl`](terraform/templates/web_user_data.sh.tftpl), run as user data |
 | 1 Linux EC2 in the management subnet, t2.micro, SSH from one IP or range only | `module.bastion`, SSH allowed only from `admin_cidr` (`0.0.0.0/0` is rejected) |
-| SSH from the management EC2 to the ASG | Allowed by the security groups; done with SSH agent forwarding, see [Runbook](#runbook) |
+| SSH from the management EC2 to the ASG | Allowed by the security groups; done with SSH agent forwarding, see [Check it works](#check-it-works) |
 | One ALB sending web traffic to the ASG | `module.alb`, HTTP :80 listener forwarding to the ASG's target group |
 | Use Terraform modules | terraform-aws-modules: vpc, security-group, ec2-instance, autoscaling, alb, s3-bucket |
 | At least 2 implemented improvements | 3: tighter security group egress, CloudWatch alarms, and an S3 log bucket with a bucket policy. See [Improvement plan](#improvement-plan) |
@@ -98,6 +98,7 @@ Security group rules:
 ## Repository layout
 
 ```
+.pre-commit-config.yaml         fmt, validate and tflint on every commit
 terraform/
   versions.tf, providers.tf     Terraform and AWS provider versions, default tags
   variables.tf, locals.tf       Inputs, and the values fixed by the challenge (CIDR, t2.micro, 2-6)
@@ -160,7 +161,7 @@ ssh -A ec2-user@"$(terraform output -raw bastion_public_ip)"
 ssh ec2-user@<web server private IP>
 ```
 
-To list the web servers' private IPs:
+To list the web servers' private IPs (default names):
 
 ```bash
 aws ec2 describe-instances \
@@ -194,7 +195,7 @@ terraform destroy
 | Values set by the challenge (VPC CIDR, t2.micro, 2-6 hosts) are `locals`, not variables | They're requirements, so a tfvars file shouldn't be able to change them | Less flexible if the code is reused |
 | Internet-facing ALB in the management subnets | An internet-facing ALB needs public subnets, and management is the only public tier. Adding a fourth public tier would go beyond the three the challenge specifies | The ALB shares subnets with the bastion. Security groups keep them apart |
 | One NAT gateway | The web servers need outbound access to install Apache. One NAT gateway is enough for a PoC and costs half as much as two | If that AZ fails, the other AZ loses outbound access. Listed under availability gaps |
-| Amazon Linux 2023, AMI looked up from AWS's public SSM parameter | Current, supported, has `dnf` and the SSM agent, and no AMI ID is hardcoded | A new AMI only reaches the web servers when instances are replaced |
+| Amazon Linux 2023, AMI looked up from AWS's public SSM parameter | Current and supported, and no AMI ID is hardcoded | A new AMI only reaches the web servers when instances are replaced |
 | AZs picked from those that offer t2.micro | t2 is an older family and isn't offered in every AZ, so this avoids a failed launch | AZ names can differ between accounts |
 | Security group rules reference other security groups, not IP ranges | Rules keep working as the ASG replaces instances and IPs change | None for this design |
 | SSH through the bastion with agent forwarding | Meets "SSH from the management instance to the ASG" without keeping a private key on the bastion | Anyone with root on the bastion can use a forwarded agent while it's connected. SSM Session Manager would remove SSH completely (improvement plan) |
@@ -219,7 +220,7 @@ terraform destroy
 ## Notes from the challenge
 
 - **Coalfire modules.** The challenge links to [Coalfire's public `terraform-aws` modules](https://github.com/orgs/Coalfire-CF/repositories?q=visibility:public+terraform-aws). When I checked in December 2026, the Coalfire-CF GitHub organisation only had public Azure and GCP modules, and the Terraform Registry listed none under that namespace. I used terraform-aws-modules instead.
-- **No AWS account.** I built and checked everything offline: `terraform validate`, `tflint`, and `terraform test` with a [mocked provider](https://developer.hashicorp.com/terraform/language/tests/mocking). The mock was also useful during development. It caught a wrong assumption about which values are known at plan time.
+- **No AWS account.** I built and checked everything offline: `terraform validate`, `tflint`, and `terraform test` with a [mocked provider](https://developer.hashicorp.com/terraform/language/tests/mocking).
 - **The subnet wording.** "3 subnets, spread evenly across two availability zones" can't be met literally, so I went with three tiers across two AZs and wrote it down as an assumption.
 - **Where the ALB goes.** With only one public tier, the ALB had to go in the management subnets, so I noted it as a design decision.
 - **Module defaults worth knowing:**
@@ -234,7 +235,7 @@ terraform destroy
 |---|---|
 | [`docs/validation/checks.txt`](docs/validation/checks.txt) | `terraform fmt`, `validate` and `tflint` all clean; `terraform test`: 3 passed, 0 failed |
 | [`docs/validation/plan.txt`](docs/validation/plan.txt) | The full plan: 57 resources, with names, CIDRs, ports, instance types and ASG sizes |
-| [`terraform/tests/requirements.tftest.hcl`](terraform/tests/requirements.tftest.hcl) | Checks the VPC CIDR, the six /24s, two AZs, ASG min 2 / max 6 and t2.micro, and that `admin_cidr = "0.0.0.0/0"` is rejected |
+| [`terraform/tests/requirements.tftest.hcl`](terraform/tests/requirements.tftest.hcl) | Checks the VPC CIDR, the six /24s, two AZs and ASG min 2 / max 6, and that `admin_cidr = "0.0.0.0/0"` is rejected. t2.micro is visible in the plan |
 
 **What this proves:** the configuration is valid, the modules are wired together correctly, and the planned resources match the requirements.
 
@@ -304,7 +305,7 @@ These three were cheap, low-risk and closed the most obvious gaps, so I built th
 | 1 | Remote state in S3 with locking (`use_lockfile`) and versioning ([docs](https://developer.hashicorp.com/terraform/language/backend/s3)) | Maintainability, security | Must come before anyone else works on this. Losing or corrupting local state means losing track of everything Terraform manages |
 | 2 | Replace SSH with SSM Session Manager ([docs](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager.html)): instance profiles, remove port 22 and the key pair, then remove or stop the bastion | Security, cost | Closes the only inbound admin path and the shared-key problem, adds session logging, and saves the bastion's cost |
 | 3 | HTTPS on the ALB with an ACM certificate, redirect HTTP to HTTPS, and add AWS WAF | Security | All user traffic is currently in clear text. Needs a domain |
-| 4 | ASG health check type `ELB` and a target-tracking scaling policy ([health checks](https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-health-checks.html)) | Resilience | Makes the ASG replace servers that fail the ALB check, and actually use the 2-6 range. Two settings in `compute.tf` |
+| 4 | ASG health check type `ELB` and a target-tracking scaling policy ([health checks](https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-health-checks.html)) | Resilience | Makes the ASG replace servers that fail the ALB check, and actually use the 2-6 range. A few settings in `compute.tf` |
 | 5 | Pre-built AMI with Apache installed (EC2 Image Builder or Packer), plus ASG instance refresh for rollouts | Resilience, maintainability | Removes the boot-time dependency on the internet. Instances start faster and identically, and patching becomes "build a new AMI, roll it out" |
 | 6 | S3 gateway endpoint, then remove the NAT gateway (or one NAT per AZ if outbound internet is still needed) | Cost, resilience | Removes the biggest cost and the single-AZ egress dependency |
 | 7 | Protect the log bucket: replication to another account or region ([docs](https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication.html)), `force_destroy = false`, and deny `s3:DeleteBucket` in the bucket policy | Resilience | Versioning doesn't survive deletion of the bucket itself |
@@ -317,6 +318,8 @@ Items 1 to 3 come first because they reduce the risk of losing control of the en
 
 ## Runbook
 
+Commands here run from the `terraform/` directory. Where a name is written out, it's the default (`project_name = "sre-challenge"`, `environment = "poc"`).
+
 ### Deploying and operating
 
 - **Deploy:** follow [Deployment](#deployment). Always run `terraform plan` and read it before `apply`.
@@ -324,13 +327,13 @@ Items 1 to 3 come first because they reduce the risk of losing control of the en
 - **Admin IP changed:** update `admin_cidr` in `terraform.tfvars`, then `terraform apply`.
 - **Roll out a new AMI or user data change:** `terraform apply` creates a new launch template version, but running instances keep the old one. Replace them gradually:
   ```bash
-  aws autoscaling start-instance-refresh --auto-scaling-group-name sre-challenge-poc-web \
+  aws autoscaling start-instance-refresh --auto-scaling-group-name "$(terraform output -raw web_asg_name)" \
     --preferences '{"MinHealthyPercentage": 50}'
   ```
 - **Where to look:**
   - CloudWatch alarms: `sre-challenge-poc-*`
   - ALB target group health (EC2 console → Target groups → `sre-challenge-poc-web`)
-  - ALB access logs: `s3://sre-challenge-poc-alb-logs-<account-id>/alb/`
+  - ALB access logs: `s3://<bucket>/alb/`, where `terraform output -raw alb_logs_bucket` gives the bucket name
   - On an instance: `/var/log/cloud-init-output.log` (boot and Apache install) and `/var/log/httpd/`
 
 ### Responding to an EC2 outage

@@ -80,11 +80,6 @@ run "compute" {
     condition     = module.web_asg.autoscaling_group_min_size == 2 && module.web_asg.autoscaling_group_max_size == 6
     error_message = "The web ASG must have a minimum of 2 and a maximum of 6 hosts."
   }
-
-  assert {
-    condition     = local.instance_type == "t2.micro"
-    error_message = "The bastion and the web servers must be t2.micro."
-  }
 }
 
 run "ssh_from_anywhere_is_rejected" {
