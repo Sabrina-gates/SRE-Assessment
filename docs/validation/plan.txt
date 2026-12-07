@@ -1224,27 +1224,7 @@ Terraform will perform the following actions:
 Plan: 57 to add, 0 to change, 0 to destroy.
 
 Changes to Outputs:
-  + alb_logs_bucket        = (known after apply)
-  + alerts_topic_arn       = (known after apply)
-  + application_subnet_ids = [
-      + (known after apply),
-      + (known after apply),
-    ]
-  + availability_zones     = [
-      + "us-east-1a",
-      + "us-east-1b",
-    ]
-  + backend_subnet_ids     = [
-      + (known after apply),
-      + (known after apply),
-    ]
-  + bastion_public_ip      = (known after apply)
-  + management_subnet_ids  = [
-      + (known after apply),
-      + (known after apply),
-    ]
-  + nat_gateway_public_ip  = (known after apply)
-  + ssh_to_bastion         = (known after apply)
-  + vpc_id                 = (known after apply)
-  + web_asg_name           = "sre-challenge-poc-web"
-  + web_url                = (known after apply)
+  + alb_logs_bucket   = (known after apply)
+  + bastion_public_ip = (known after apply)
+  + web_asg_name      = "sre-challenge-poc-web"
+  + web_url           = (known after apply)
